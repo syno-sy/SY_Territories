@@ -13,9 +13,9 @@
     "prettier": "prettier --check \"**/*.{ts,tsx}\""
   },
   "dependencies": {
-    "@mantine/core": "9.8.0",
-    "@mantine/form": "^9.8.0",
-    "@mantine/hooks": "9.8.0",
+    "@mantine/core": "9.8.2",
+    "@mantine/form": "^9.8.2",
+    "@mantine/hooks": "9.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-draggable": "^4.7.2"
