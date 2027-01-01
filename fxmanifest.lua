@@ -2,7 +2,7 @@ fx_version "cerulean"
 game "gta5"
 description "Fivem Territories System with Gangs and influence"
 author "SYNO"
-version '1.0.0'
+version '3.0.0'
 
 lua54 'yes'
 

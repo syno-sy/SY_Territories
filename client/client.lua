@@ -5,11 +5,9 @@ local lastInfluence = nil
 local lastGang = nil
 local currentFight = nil
 local lastState = nil
-local TerritoryBlips = {}
-local warZoneCoords = nil
-local warZoneRadius = nil
-local warZoneVisible = false
-isInsideZone = false
+local TerritoryBlips = {} -- zone name -> blip handles
+local AreaZones = {} -- zone name -> ox_lib zones
+local warZones = {} -- zone name -> ox_lib zones
 
 local Config = Config
 local TerritoriesConfig = Config.Territories
@@ -20,12 +18,13 @@ local BlipColorIDs = Config.BlipColorIDs
 local Wait = Wait
 local CreateThread = CreateThread
 local DrawMarker = DrawMarker
+local DrawPoly = DrawPoly
 local AddBlipForRadius = AddBlipForRadius
+local AddBlipForArea = AddBlipForArea
+local SetBlipRotation = SetBlipRotation
 local SetBlipColour = SetBlipColour
 local SetBlipAlpha = SetBlipAlpha
 local SetBlipHighDetail = SetBlipHighDetail
-local DoesBlipExist = DoesBlipExist
-local RemoveBlip = RemoveBlip
 
 local floor = math.floor
 local string_format = string.format
@@ -38,34 +37,44 @@ RegisterNetEvent("SY_Territories:sync", function(data)
     RefreshTerritoryBlips()
 end)
 
-RegisterNetEvent("SY_Territories:syncOnPlayerGangChange", function()
-    if currentZone then
-        TriggerServerEvent("SY_Territories:enterZone", currentZone)
-        lastGang = nil
-    end
-end)
-
 -- =============================
 -- GLOBAL WAR ZONE DRAWING
 -- =============================
-local function drawWarZone()
-    if not warZoneVisible or not warZoneCoords or not warZoneRadius then return end
-
+local function drawSphere(area)
     DrawMarker(
         28,
-        warZoneCoords.x, warZoneCoords.y, warZoneCoords.z,
+        area.coords.x, area.coords.y, area.coords.z,
         0.0, 0.0, 0.0,
         0.0, 0.0, 0.0,
-        warZoneRadius, warZoneRadius, warZoneRadius,
+        area.radius, area.radius, area.radius,
         0, 120, 255, 60,
         false, false, 2, nil, nil, false
     )
 end
 
+-- GTA draws only one side of a triangle, so draw it both ways round
+local function drawTriangle(ax, ay, az, bx, by, bz, cx, cy, cz)
+    DrawPoly(ax, ay, az, bx, by, bz, cx, cy, cz, 0, 120, 255, 60)
+    DrawPoly(cx, cy, cz, bx, by, bz, ax, ay, az, 0, 120, 255, 60)
+end
+
+local function drawWalls(area)
+    local polygon, half = area.polygon, area.thickness / 2
+    for i = 1, #polygon do
+        local a, b = polygon[i], polygon[i + 1] or polygon[1]
+        drawTriangle(a.x, a.y, a.z - half, b.x, b.y, b.z - half, a.x, a.y, a.z + half)
+        drawTriangle(b.x, b.y, b.z - half, b.x, b.y, b.z + half, a.x, a.y, a.z + half)
+    end
+end
+
 CreateThread(function()
     while true do
-        if warZoneVisible then
-            drawWarZone()
+        if next(warZones) then
+            for _, areas in pairs(warZones) do
+                for _, area in ipairs(areas) do
+                    if area.polygon then drawWalls(area) else drawSphere(area) end
+                end
+            end
             Wait(0)
         else
             Wait(500)
@@ -75,45 +84,37 @@ end)
 
 RegisterNetEvent("SY_Territories:Client:CreateZoneGlob", function(zone)
     if Config.Glob == false then return end
-    local terrConfig = TerritoriesConfig[zone]
-    if not terrConfig or not terrConfig.areas or not terrConfig.areas[1] then return end
-
-    local area = terrConfig.areas[1]
-    warZoneCoords = area.coords
-    warZoneRadius = area.radius
-    warZoneVisible = true
+    warZones[zone] = AreaZones[zone]
 end)
 
-RegisterNetEvent("SY_Territories:Client:RemoveZoneGlob", function()
-    warZoneVisible = false
-    warZoneCoords = nil
-    warZoneRadius = nil
+RegisterNetEvent("SY_Territories:Client:RemoveZoneGlob", function(zone)
+    warZones[zone] = nil
 end)
+
+-- Handlers above are ready: ask for the current owners and active wars
+TriggerServerEvent("SY_Territories:requestSync")
 
 -- =============================
 -- ZONES
 -- =============================
 for zone, data in pairs(TerritoriesConfig) do
-    local areas = data.areas
-    if areas then
-        for _, area in ipairs(areas) do
-            lib.zones.sphere({
-                coords = area.coords,
-                radius = area.radius,
-                debug = Config.Debug,
-                onEnter = function()
-                    currentZone = zone
-                    isInsideZone = true
-                    TriggerServerEvent("SY_Territories:enterZone", zone)
-                end,
-                onExit = function()
+    local inside = 0 -- areas can overlap: the player is out only after leaving all of them
+    AreaZones[zone] = {}
+    for i, area in ipairs(data.areas or {}) do
+        AreaZones[zone][i] = CreateAreaZone(area, {
+            debug = Config.Debug,
+            onEnter = function()
+                inside = inside + 1
+                currentZone = zone
+            end,
+            onExit = function()
+                inside = inside - 1
+                if inside == 0 and currentZone == zone then
                     currentZone = nil
-                    isInsideZone = false
-                    TriggerServerEvent("SY_Territories:leaveZone", zone)
                     currentFight = nil
                 end
-            })
-        end
+            end
+        })
     end
 end
 
@@ -132,20 +133,20 @@ CreateThread(function()
                 if terrConfig then
                     local zoneLabel = terrConfig.label
                     local gangData = GangsConfig[terr.gang]
-                    local gangLabel = gangData and gangData.label or "Unknown"
+                    local uiData = {
+                        zone = zoneLabel,
+                        gang = gangData and gangData.label or "Unknown",
+                        influence = terr.influence,
+                        gangColor = GetGangColorCode(terr.gang),
+                        holdOnly = gangData and gangData.holdOnly or false
+                    }
 
                     if currentFight then
                         -- War UI
                         HideInfluenceUi()
 
                         if lastZone ~= zone or lastGang ~= terr.gang or lastInfluence ~= terr.influence or lastState ~= "war" then
-                            local gangColorCode = GetGangColorCode(terr.gang)
-                            ShowWarUI(true, {
-                                zone = zoneLabel,
-                                gang = gangLabel,
-                                influence = terr.influence,
-                                gangColor = gangColorCode
-                            })
+                            ShowWarUI(true, uiData)
 
                             lastZone = zone
                             lastGang = terr.gang
@@ -158,12 +159,7 @@ CreateThread(function()
                         ShowWarUI(false, nil)
 
                         if lastZone ~= zone or lastGang ~= terr.gang or lastInfluence ~= terr.influence or lastState ~= "influence" then
-                            ShowInfluenceUi({
-                                zone = zoneLabel,
-                                gang = gangLabel,
-                                influence = terr.influence,
-                                gangColor = GetGangColorCode(terr.gang)
-                            })
+                            ShowInfluenceUi(uiData)
 
                             lastZone = zone
                             lastGang = terr.gang
@@ -206,10 +202,12 @@ end
 -- ZONE FIGHT UPDATE EVENT
 -- =============================
 RegisterNetEvent("SY_Territories:zoneFightUpdate", function(zone, data)
-    if currentZone ~= zone then
-        currentFight = nil
-        return
+    -- The admin who started the war sees the countdown from anywhere
+    if currentZone == zone or data.startedBy == cache.serverId then
+        ShowWarCountdown(data.timer.countdown, TerritoriesConfig[zone].label, data.gangs)
     end
+
+    if currentZone ~= zone then return end
 
     currentFight = data
 
@@ -235,47 +233,50 @@ RegisterNetEvent("SY_Territories:zoneFightEnd", function(zone)
     if currentZone == zone then
         currentFight = nil
         ShowWarUI(false, nil)
+        ShowWarCountdown(nil)
     end
 end)
 
 -- =============================
 -- REFRESH BLIPS FUNCTION
 -- =============================
-function RefreshTerritoryBlips()
-    for i = 1, #TerritoryBlips do
-        local handle = TerritoryBlips[i]
-        if handle and DoesBlipExist(handle) then
-            RemoveBlip(handle)
+local function createZoneBlips(areas)
+    local handles = {}
+    local function add(handle, rotation)
+        if handle == 0 then return end
+        if rotation then SetBlipRotation(handle, floor(rotation + 0.5)) end
+        SetBlipHighDetail(handle, true)
+        handles[#handles + 1] = handle
+    end
+
+    for _, area in ipairs(areas) do
+        local coords = area.coords
+        if area.points then
+            for _, strip in ipairs(GetPolygonStrips(area.points)) do
+                add(AddBlipForArea(strip.x, strip.y, area.points[1].z, strip.width, strip.height), 0)
+            end
+        elseif area.size then
+            add(AddBlipForArea(coords.x, coords.y, coords.z, area.size.x, area.size.y), area.rotation or 0)
+        else
+            add(AddBlipForRadius(coords.x, coords.y, coords.z, area.radius + 0.0))
         end
     end
-    TerritoryBlips = {}
+    return handles
+end
 
+function RefreshTerritoryBlips()
     for zoneName, terrData in pairs(Territories) do
         local config = TerritoriesConfig[zoneName]
         if config and config.areas then
             local gangData = GangsConfig[terrData.gang]
             local colorName = gangData and gangData.color or "red"
             local gangColorID = BlipColorIDs[colorName] or 1
+            local blipAlpha = floor(terrData.influence or 0)
 
-            local influence = terrData.influence or 0
-            if influence < 0 then influence = 0 end
-            if influence > 255 then influence = 255 end
-            local blipAlpha = floor(influence)
-
-            for _, area in ipairs(config.areas) do
-                local handle = AddBlipForRadius(
-                    area.coords.x,
-                    area.coords.y,
-                    area.coords.z,
-                    area.radius
-                )
-
-                if handle ~= 0 then
-                    SetBlipColour(handle, gangColorID)
-                    SetBlipAlpha(handle, blipAlpha)
-                    SetBlipHighDetail(handle, true)
-                    TerritoryBlips[#TerritoryBlips + 1] = handle
-                end
+            TerritoryBlips[zoneName] = TerritoryBlips[zoneName] or createZoneBlips(config.areas)
+            for _, handle in ipairs(TerritoryBlips[zoneName]) do
+                SetBlipColour(handle, gangColorID)
+                SetBlipAlpha(handle, blipAlpha)
             end
         end
     end

@@ -15,8 +15,8 @@ local KVP_WAR_POS          = 'territory_war_ui_pos'
 -- =============================
 -- Generic helpers
 -- =============================
-local function saveUiPosition(kvpKey, x, y)
-    SetResourceKvp(kvpKey, json_encode({ x = x, y = y }))
+local function saveUiPosition(kvpKey, pos)
+    SetResourceKvp(kvpKey, json_encode({ x = pos.x, y = pos.y, scale = pos.scale }))
 end
 
 local function loadUiPosition(kvpKey)
@@ -27,10 +27,6 @@ local function loadUiPosition(kvpKey)
     if not pos or not pos.x or not pos.y then return nil end
 
     return pos
-end
-
-local function notifyInfo(msg)
-    SY:ClientNotification("info", msg)
 end
 
 -- =============================
@@ -61,6 +57,17 @@ function ShowWarUI(isVisible, data)
             data = data
         })
     end
+end
+
+-- =============================
+-- Show War Countdown
+-- =============================
+--- @param seconds number|nil nil hides it
+function ShowWarCountdown(seconds, zoneLabel, gangs)
+    SendNUIMessage({
+        action = 'setCountdown',
+        data = seconds and { seconds = seconds, zone = zoneLabel, gangs = gangs } or false
+    })
 end
 
 -- =============================
@@ -118,12 +125,7 @@ RegisterNetEvent('SY_Territories:client:setInfluenceUiPosition', function()
     SetInfluenceUIPosition()
 end)
 
-function SetInfluenceUIPosition(l)
-    if isInsideZone then
-        notifyInfo(locale('msg_isInZone'))
-        return
-    end
-
+function SetInfluenceUIPosition()
     SetNuiFocus(true, true)
     SendNUIMessage({
         action = 'setInfluenceUiPosition',
@@ -138,7 +140,7 @@ end
 
 RegisterNUICallback('setInfluenceUiPositionData', function(data, cb)
     SetNuiFocus(false, false)
-    saveUiPosition(KVP_INFLUENCE_POS, data.x, data.y)
+    saveUiPosition(KVP_INFLUENCE_POS, data)
     cb('ok')
 end)
 
@@ -150,10 +152,7 @@ RegisterNUICallback('getInfluenceUiPosition', function(_, cb)
 
     SendNUIMessage({
         action = 'getInfluenceUiPosition',
-        data = {
-            x = pos.x,
-            y = pos.y
-        }
+        data = pos
     })
 end)
 
@@ -165,11 +164,6 @@ RegisterNetEvent('SY_Territories:client:setWarUiPosition', function()
 end)
 
 function SetWarUIPosition()
-    if isInsideZone then
-        notifyInfo(locale('msg_isInZone'))
-        return
-    end
-
     SetNuiFocus(true, true)
     SendNUIMessage({
         action = 'setWarStatUiPosition',
@@ -184,7 +178,7 @@ end
 
 RegisterNUICallback('setWarStatUiPositionData', function(data, cb)
     SetNuiFocus(false, false)
-    saveUiPosition(KVP_WAR_POS, data.x, data.y)
+    saveUiPosition(KVP_WAR_POS, data)
     cb('ok')
 end)
 
@@ -196,9 +190,6 @@ RegisterNUICallback('getWarStatUiPosition', function(_, cb)
 
     SendNUIMessage({
         action = 'getWarStatUiPosition',
-        data = {
-            x = pos.x,
-            y = pos.y
-        }
+        data = pos
     })
 end)

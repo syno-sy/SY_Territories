@@ -1,25 +1,305 @@
-.box {
-  background-color: #212529b8;
-  border: 1px solid rgba(209, 213, 219, 0.3);
-}
-
-.paper {
-  /* background-color: rgba(255, 255, 255, 0.1); */
-  border: 1px solid rgba(209, 213, 219, 0.3);
-}
-
-.text {
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.Influence_ {
+/* Sizes are in rem: 1rem is 16px on a 1080-high screen, and scales with the screen */
+.hud {
   display: flex;
-  align-items: center;
-  width: 100%;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
-.Influence_Inner {
+.hud svg {
+  flex: none;
+}
+
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Swap: the old text slides up and out while the new one slides in from below */
+.swap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.swap > span {
+  display: block;
+  /* Not hidden: that would move the text off the baseline */
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swapIn {
+  animation: swap-in 0.3s ease-out;
+}
+
+.swapOut {
+  position: absolute;
+  inset: 0;
+  animation: swap-out 0.3s ease-out forwards;
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
+}
+
+/* Clear glass: GameBlur draws the blurred game behind it */
+.panel {
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.4375rem;
+}
+
+/* Glass tinted with --color ("r, g, b") */
+.tinted {
+  background: rgba(var(--tint), 0.3);
+  border-color: rgba(var(--color), 0.75);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+
+.row {
   display: flex;
-  align-items: center;
+  gap: 0.375rem;
+}
+
+.zone {
   flex: 1;
+  min-width: 0;
+  height: 2.625rem;
+  padding: 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  line-height: 1.625rem;
+  font-weight: 600;
+}
+
+.badge {
+  flex: none;
+  width: 7.625rem;
+  height: 2.625rem;
+  padding: 0 0.625rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  text-align: right;
+}
+
+.badge > svg {
+  color: rgb(var(--text));
+}
+
+.badge > div {
+  min-width: 0;
+}
+
+.big {
+  line-height: 1.25rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.time {
+  line-height: 1.3125rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.small {
+  font-size: 0.75rem;
+  line-height: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.team {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 3.25rem;
+  padding: 0.375rem 0.625rem 0.375rem 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+}
+
+.teamIcon {
+  flex: none;
+  width: 1.875rem;
+  height: 2.375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(var(--text));
+  background: rgba(var(--color), 0.28);
+  border-radius: 0.3125rem;
+}
+
+.teamName {
+  flex: 1;
+  min-width: 0;
+}
+
+.count {
+  text-align: right;
+  font-size: 1.625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+.soft {
+  font-size: 0.75rem;
+  line-height: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.influence {
+  height: 2.625rem;
+  padding: 0 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3125rem;
+}
+
+.influenceText {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4375rem;
+}
+
+.influenceText > span {
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.influenceText > .influenceLabel {
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.track {
+  height: 0.25rem;
+  background: rgba(var(--color), 0.3);
+  border-radius: 0.125rem;
+}
+
+.fill {
+  height: 100%;
+  background: rgb(var(--color));
+  border-radius: inherit;
+  transition:
+    width 0.3s,
+    background-color 0.3s;
+}
+
+/* Edit mode: a dashed frame around the box. --unscale cancels the size of the box. */
+.frame {
+  position: absolute;
+  inset: calc(-0.5rem * var(--unscale));
+  border: calc(1.5px * var(--unscale)) dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.875rem * var(--unscale));
+  pointer-events: none;
+}
+
+/* The white arc on the frame's corner, dragged to resize the box */
+.resizer {
+  position: absolute;
+  top: calc(-2px * var(--unscale));
+  right: calc(-2px * var(--unscale));
+  width: calc(1.5rem * var(--unscale));
+  height: calc(1.5rem * var(--unscale));
+  overflow: visible;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  cursor: nesw-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* The big countdown before a war */
+.countdown {
+  position: fixed;
+  top: 22%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.countdownPanel {
+  box-sizing: border-box;
+  width: 22rem;
+  padding: 1.5rem 2rem;
+  border-radius: 2.25rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.countdownLabel {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.countdownNumber {
+  font-size: 7rem;
+  line-height: 7rem;
+  font-weight: 600;
+  color: var(--mantine-primary-color-filled);
+}
+
+.countdownZone {
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+}
+
+.countdownGangs {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.attackerName {
+  color: #ff9a9d;
+}
+
+.defenderName {
+  color: #8fe3a5;
+}
+
+.form {
+  --mantine-color-error: #ff9a9d;
+  background: rgba(14, 22, 26, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.attacker label {
+  color: #ff9a9d;
+}
+
+.defender label {
+  color: #8fe3a5;
 }

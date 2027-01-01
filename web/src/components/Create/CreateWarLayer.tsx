@@ -1,31 +1,6 @@
 import { useState } from 'react';
 import { useNuiEvent } from '../../hooks/useNuiEvent';
-import { debugData } from '../../utils/debugData';
 import CreateWar from './CreateWar';
-
-/* ------------------------------------------------------------------ */
-/* Debug */
-/* ------------------------------------------------------------------ */
-debugData(
-  [
-    {
-      action: 'showCreateWarUi',
-      data: {
-        zones: [
-          { value: 'eastv', label: 'East V' },
-          { value: 'davis', label: 'Davis' },
-        ],
-        gangs: [
-          { value: 'tva', label: 'TVA' },
-          { value: 'kva', label: 'KVA' },
-          { value: 'tga', label: 'TGA' },
-          { value: 'srra', label: 'SRRA' },
-        ],
-      },
-    },
-  ],
-  10
-);
 
 export default function CreateWarLayer() {
   const [visible, setVisible] = useState(false);

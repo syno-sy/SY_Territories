@@ -1,20 +1,6 @@
-/* @import url("https://use.typekit.net/wxh5ury.css"); */
-@import url('https://use.typekit.net/qgr5ebd.css');
-/* @import url('https://fonts.googleapis.com/css2?family=Iceland&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap'); */
-@import url('https://fonts.googleapis.com/css2?family=Gugi&display=swap');
-
-.gugi-regular {
-  font-family: 'Gugi', sans-serif;
-  font-weight: 400;
-  font-style: normal;
-}
-/* .iceland-regular {
-  font-family: 'Iceland', sans-serif;
-  font-weight: 400;
-  font-style: normal;
-} */
-
 html {
+  /* Sizes are in rem, so the UI scales with the screen height like SY_Hud: 16px at 1080 */
+  font-size: calc(100vh / 67.5);
   color-scheme: normal !important;
 }
 

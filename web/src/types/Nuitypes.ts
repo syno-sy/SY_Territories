@@ -7,6 +7,8 @@ interface UiData {
   gang: string;
   gangColor: string;
   influence: number;
+  /** Police: holds the zone only until a gang takes it */
+  holdOnly?: boolean;
 }
 
 interface GangStatus {
@@ -20,6 +22,14 @@ interface TimerData {
   minutes: number;
   seconds: number;
   total: number;
+  /** Seconds until the war starts; missing once it runs */
+  countdown?: number;
+}
+
+interface CountdownData {
+  seconds: number;
+  zone: string;
+  gangs: GangStatus[];
 }
 
 interface SelectOption {
@@ -27,6 +37,14 @@ interface SelectOption {
   label: string;
 }
 
-interface InfluenceUIProps {
-  position: { x: number; y: number };
+interface UiPosition {
+  x: number;
+  y: number;
+  /** Size of the box: 1 or missing is normal */
+  scale?: number;
+}
+
+interface MovableUiProps {
+  position: UiPosition;
+  onMove: (position: UiPosition) => void;
 }

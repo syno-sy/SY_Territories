@@ -9,7 +9,7 @@ local PALETTE = {
         bisque = { 255, 228, 196 },
         black = { 0, 0, 0 },
         blanchedalmond = { 255, 235, 205 },
-        blue = { 0, 0, 255 },
+        blue = { 92, 157, 255 }, -- brighter than CSS blue, so it glows on the dark UI
         blueviolet = { 138, 43, 226 },
         brown = { 165, 42, 42 },
         burlywood = { 222, 184, 135 },
@@ -55,7 +55,7 @@ local PALETTE = {
         goldenrod = { 218, 165, 32 },
         gray = { 128, 128, 128 },
         grey = { 128, 128, 128 },
-        green = { 0, 128, 0 },
+        green = { 60, 210, 90 }, -- brighter than CSS green, same reason
         greenyellow = { 173, 255, 47 },
         honeydew = { 240, 255, 240 },
         hotpink = { 255, 105, 180 },
@@ -147,44 +147,41 @@ local PALETTE = {
         whitesmoke = { 245, 245, 245 },
         yellow = { 255, 255, 0 },
         yellowgreen = { 154, 205, 50 },
+
+        -- Config.BlipColorIDs names that are not CSS colors
+        lightred = { 255, 102, 102 },
+        lightorange = { 255, 200, 124 },
+        lightbrown = { 181, 136, 99 },
+        lightpurple = { 177, 156, 217 },
+        darkpurple = { 72, 0, 96 },
+        darkpink = { 200, 60, 120 },
+        darkyellow = { 184, 150, 11 },
+        lemongreen = { 173, 255, 47 },
+        electricblue = { 0, 150, 255 },
+        brightpurple = { 191, 64, 255 },
+        pinkred = { 242, 60, 100 },
+        brilliantrose = { 246, 83, 166 },
+        blizzardblue = { 172, 229, 238 },
+        oracleblue = { 56, 106, 139 },
+        eastbay = { 71, 82, 110 },
+        yelloworange = { 255, 174, 66 },
+        mulberrypink = { 200, 80, 155 },
+        altogray = { 208, 208, 208 },
+        jellybeanblue = { 41, 123, 154 },
+        mamba = { 142, 129, 144 },
+        deepred = { 150, 0, 24 },
+        transparentblack = { 0, 0, 0 },
+        transparentred = { 255, 0, 0 },
+        transparentblue = { 0, 0, 255 },
 }
 
 local DEFAULT = PALETTE.white
 
-local function resolve(name)
-        if type(name) ~= 'string' then
-                return DEFAULT
-        end
-        return PALETTE[name:lower()] or DEFAULT
-end
-
 RGBHelper = {}
 
-function RGBHelper.R(name)
-        local c = resolve(name)
-        return c[1]
-end
-
-function RGBHelper.G(name)
-        local c = resolve(name)
-        return c[2]
-end
-
-function RGBHelper.B(name)
-        local c = resolve(name)
-        return c[3]
-end
-
+--- Accepts CSS names and Config.BlipColorIDs names: "light_green2" -> lightgreen
 function RGBHelper.RGB(name)
-        local c = resolve(name)
+        local key = tostring(name):lower():gsub('[_%d]', '')
+        local c = PALETTE[key] or DEFAULT
         return c[1], c[2], c[3]
 end
-
---- Direct lookup: colorsRGB.red -> { 255, 0, 0 }
-setmetatable(RGBHelper, {
-        __index = function(_, key)
-                if type(key) == 'string' then
-                        return PALETTE[key:lower()]
-                end
-        end,
-})

@@ -2,76 +2,38 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 
+import '@fontsource/barlow-condensed/latin-500.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
 import './index.css';
 import '@mantine/core/styles.css';
 
+import Countdown from './components/Countdown';
 import CreateWarLayer from './components/Create/CreateWarLayer';
+import DevPanel from './components/DevPanel';
+import GameBlur from './components/GameBlur';
 import InfluenceUI from './components/InfluenceUI';
 import WarStatUi from './components/WarStatUi';
 import { useNuiEvent } from './hooks/useNuiEvent';
 import LocaleProvider from './providers/LocaleProvider';
 import { theme } from './theme/theme';
-// import { debugData } from './utils/debugData';
 import { fetchNui } from './utils/fetchNui';
 import { isEnvBrowser } from './utils/misc';
 
-// debugData([
-// {
-//   action: 'getInfluenceUiPosition',
-//   data: { x: 100, y: 500 },
-// },
-// {
-//   action: 'getWarStatUiPosition',
-//   data: { x: 500, y: 500 },
-// },
-// {
-//   action: 'setWarStatUiPosition',
-//   data: {
-//     zone: 'East V',
-//     gang: 'SRRA',
-//     gangColor: '255, 0, 0',
-//     influence: 75,
-//   },
-// },
-// {
-//   action: 'showInfluenceUi',
-//   data: {
-//     zone: 'East V',
-//     gang: 'SRRA',
-//     gangColor: '255, 0, 0',
-//     influence: 75,
-//   },
-// },
-// {
-//   action: 'setWarStatVisible',
-//   data: { visible: true },
-// },
-// {
-//   action: 'showCreateWarUi',
-//   data: {
-//     zones: [
-//       { value: 'eastv', label: 'East V' },
-//       { value: 'davis', label: 'Davis' },
-//     ],
-//     gangs: [
-//       { value: 'tva', label: 'TVA' },
-//       { value: 'kva', label: 'KVA' },
-//       { value: 'tga', label: 'TGA' },
-//       { value: 'srra', label: 'SRRA' },
-//     ],
-//   },
-// },
-// ]);
+// Past the window edge on purpose: MovableBox keeps it inside, so it lands in the bottom right corner
+const BOTTOM_RIGHT: UiPosition = { x: 99999, y: 99999 };
+
+const DEV_BACKGROUND = 'https://i.imgur.com/3pzRj9n.png';
 
 function Root() {
-  const [influencePos, setInfluencePos] = useState({ x: 100, y: 100 });
-  const [warStatPos, setWarStatPos] = useState({ x: 500, y: 100 });
+  const [influencePos, setInfluencePos] = useState(BOTTOM_RIGHT);
+  const [warStatPos, setWarStatPos] = useState(BOTTOM_RIGHT);
 
-  useNuiEvent<{ x: number; y: number }>('getInfluenceUiPosition', (data) => {
+  useNuiEvent<UiPosition>('getInfluenceUiPosition', (data) => {
     if (data?.x !== undefined) setInfluencePos(data);
   });
 
-  useNuiEvent<{ x: number; y: number }>('getWarStatUiPosition', (data) => {
+  useNuiEvent<UiPosition>('getWarStatUiPosition', (data) => {
     if (data?.x !== undefined) setWarStatPos(data);
   });
   useEffect(() => {
@@ -81,9 +43,12 @@ function Root() {
   return (
     <LocaleProvider>
       <MantineProvider defaultColorScheme="dark" theme={theme}>
-        <WarStatUi warStatPos={warStatPos} />
-        <InfluenceUI influencePos={influencePos} />
+        <GameBlur background={DEV_BACKGROUND} />
+        <WarStatUi position={warStatPos} onMove={setWarStatPos} />
+        <InfluenceUI position={influencePos} onMove={setInfluencePos} />
+        <Countdown />
         <CreateWarLayer />
+        {import.meta.env.DEV && isEnvBrowser() && <DevPanel />}
       </MantineProvider>
     </LocaleProvider>
   );
@@ -93,7 +58,7 @@ function Root() {
 if (isEnvBrowser()) {
   const root = document.getElementById('root');
   if (root) {
-    root.style.backgroundImage = 'url("https://i.imgur.com/3pzRj9n.png")';
+    root.style.backgroundImage = `url("${DEV_BACKGROUND}")`;
     root.style.backgroundSize = 'cover';
   }
 }

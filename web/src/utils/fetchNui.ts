@@ -1,5 +1,12 @@
 import { isEnvBrowser } from './misc';
 
+export const NUI_CALLBACK_EVENT = 'nui-callback';
+
+export interface NuiCallback {
+  eventName: string;
+  data?: unknown;
+}
+
 /**
  * Simple wrapper around fetch API tailored for CEF/NUI use. This abstraction
  * can be extended to include AbortController if needed or if the response isn't
@@ -21,7 +28,12 @@ export async function fetchNui<T = any>(eventName: string, data?: any, mockData?
     body: JSON.stringify(data),
   };
 
-  if (isEnvBrowser() && mockData) return mockData;
+  // There is no game to answer in a browser: tell the dev panel instead
+  if (isEnvBrowser()) {
+    const detail: NuiCallback = { eventName, data };
+    window.dispatchEvent(new CustomEvent(NUI_CALLBACK_EVENT, { detail }));
+    return mockData as T;
+  }
 
   const resourceName = (window as any).GetParentResourceName
     ? (window as any).GetParentResourceName()

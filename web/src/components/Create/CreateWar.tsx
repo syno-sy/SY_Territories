@@ -4,6 +4,8 @@ import { ActionIcon, Button, Group, NumberInput, Paper, Select, Text } from '@ma
 import { useForm } from '@mantine/form';
 import { useViewportSize } from '@mantine/hooks';
 import { fetchNui } from '../../utils/fetchNui';
+import { ICONS } from '../HudParts';
+import classes from '../WarStatUi.module.css';
 
 type Props = {
   zones: SelectOption[];
@@ -14,7 +16,7 @@ function CreateWar({ zones, gangs }: Props) {
   const { width, height } = useViewportSize();
 
   const form = useForm({
-    mode: 'uncontrolled',
+    mode: 'controlled',
     initialValues: {
       zone: '',
       defenderGang: '',
@@ -25,7 +27,10 @@ function CreateWar({ zones, gangs }: Props) {
     validate: {
       zone: (value) => (value ? null : 'Zone is required'),
       defenderGang: (value) => (value ? null : 'Defender Gang is required'),
-      attackerGang: (value) => (value ? null : 'Attacker Gang is required'),
+      attackerGang: (value, values) => {
+        if (!value) return 'Attacker Gang is required';
+        return value === values.defenderGang ? 'Attacker and defender must be different' : null;
+      },
       warTime: (value) => (value > 0 ? null : 'War time must be greater than 0'),
     },
   });
@@ -50,24 +55,33 @@ function CreateWar({ zones, gangs }: Props) {
         height,
         position: 'fixed',
         inset: 0,
+        zIndex: 200, // above the HUD boxes, below the Select dropdowns (300)
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Paper w={400} radius="lg" p="md" shadow="sm" withBorder>
+      <Paper className={classes.form} w={400} radius="lg" p="xl">
         <Group justify="space-between" mb="md">
-          <div />
-          <Text size="xl" fw={600}>
-            Create War
-          </Text>
+          <Group gap="xs">
+            <Icon
+              icon={ICONS.swords}
+              width="1.5rem"
+              height="1.5rem"
+              color="var(--mantine-primary-color-filled)"
+            />
+            <Text fz={26} fw={600} lh={1}>
+              Create war
+            </Text>
+          </Group>
           <ActionIcon
             size="md"
-            variant="light"
-            color="red"
+            variant="subtle"
+            color="gray"
+            aria-label="Close"
             onClick={() => fetchNui('hide-create-war-ui')}
           >
-            <Icon icon="solar:close-circle-outline" width="24" height="24" />
+            <Icon icon={ICONS.close} width="1.25rem" height="1.25rem" />
           </ActionIcon>
         </Group>
 
@@ -85,11 +99,13 @@ function CreateWar({ zones, gangs }: Props) {
             data={zones}
             key={form.key('zone')}
             {...form.getInputProps('zone')}
+            mb="sm"
           />
 
           <Select
             searchable
             withAsterisk
+            className={classes.defender}
             label="Defender Gang"
             placeholder="Select defender gang"
             data={sortedGangs} // Using sorted list
@@ -106,10 +122,12 @@ function CreateWar({ zones, gangs }: Props) {
           <Select
             searchable
             withAsterisk
+            className={classes.attacker}
             label="Attacker Gang"
             placeholder="Select attacker gang"
             data={attackerGangs}
             {...form.getInputProps('attackerGang')}
+            value={form.values.attackerGang || null} // Select clears its text only on null
             mb="sm"
           />
           <NumberInput
@@ -120,11 +138,9 @@ function CreateWar({ zones, gangs }: Props) {
             {...form.getInputProps('warTime')}
           />
 
-          <Group justify="flex-end" mt="md">
-            <Button variant="light" type="submit">
-              Submit
-            </Button>
-          </Group>
+          <Button type="submit" fullWidth mt="xl">
+            Start war
+          </Button>
         </form>
       </Paper>
     </div>

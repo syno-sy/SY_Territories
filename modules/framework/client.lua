@@ -1,5 +1,5 @@
 SY = SY or {}
-lib.locale()
+lib.locale(Config.Locale)
 local Framework = Config and Config.Framework or 'qb'
 
 local QBCore, QboxCore, ESX

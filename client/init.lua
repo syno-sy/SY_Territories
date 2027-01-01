@@ -11,7 +11,7 @@ end
 -- =============================
 RegisterNUICallback('loadLocale', function(_, cb)
     cb(1)
-    local locale = Config.language or 'en'
+    local locale = Config.Locale or 'en'
     local JSON = LoadResourceFile(cache.resource, ('locales/%s.json'):format(locale))
     if not JSON then
         JSON = LoadResourceFile(cache.resource, 'locales/en.json')

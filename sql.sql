@@ -10,10 +10,11 @@ CREATE TABLE IF NOT EXISTS `territories` (
 
 -- Only for ESX
 
-INSERT INTO `jobs` (name, label,type,whitelisted) VALUES
-	('tga', 'TGA','gang',0),
-	('srra', 'SRRA','gang',0),
-	('kva', 'KVA','gang',0)
+INSERT INTO `jobs` (name, label, type) VALUES
+	('tva', 'TVA', 'gang'),
+	('tga', 'TGA', 'gang'),
+	('srra', 'SRRA', 'gang'),
+	('kva', 'KVA', 'gang')
 ;
 
 INSERT INTO `job_grades` (job_name, grade, name, label, salary, skin_male, skin_female) VALUES

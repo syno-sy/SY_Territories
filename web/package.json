@@ -13,6 +13,7 @@
     "prettier": "prettier --check \"**/*.{ts,tsx}\""
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
     "@mantine/core": "9.9.2",
     "@mantine/form": "^9.9.2",
     "@mantine/hooks": "9.9.2",
